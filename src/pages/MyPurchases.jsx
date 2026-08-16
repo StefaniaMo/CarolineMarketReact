@@ -1,15 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 
 export default function MyPurchases() {
-  // Inicialización directa sin useEffect
-  const [purchases] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('mis_compras')) || [];
-    } catch {
-      return [];
-    }
-  });
+  const [purchases, setPurchases] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPurchases = async () => {
+      try {
+        const token = localStorage.getItem('token'); // Ajusta según la clave donde guardes tu token
+        const { data } = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL}/api/orders/mis-compras`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        setPurchases(data);
+      } catch (error) {
+        console.error('Error al cargar las compras:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPurchases();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="container my-5 text-center py-5">
+        <p className="text-muted fw-semibold">Cargando tus compras...</p>
+      </div>
+    );
+  }
 
   if (purchases.length === 0) {
     return (
@@ -28,16 +52,18 @@ export default function MyPurchases() {
       <h2 className="fw-bold mb-4 text-center">Mis Compras 📦</h2>
 
       {purchases.map((compra, index) => (
-        <div className="card shadow-sm border-0 mb-4 p-4" key={index}>
+        <div className="card shadow-sm border-0 mb-4 p-4" key={compra._id || index}>
           <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
             <span className="fw-bold text-muted">
-              Pedido #{index + 1} ({compra.fecha})
+              {compra.numeroCompra || `Pedido #${index + 1}`} (
+              {new Date(compra.fecha || compra.createdAt).toLocaleDateString('es-AR')})
             </span>
-            <span className="badge bg-success">Completado</span>
+            <span className="badge bg-success">{compra.estado || 'Completado'}</span>
           </div>
 
           <ul className="list-group list-group-flush mb-3">
-            {compra.items.map((prod, pIdx) => (
+            {/* Usamos compra.productos según el esquema de MongoDB */}
+            {(compra.productos || []).map((prod, pIdx) => (
               <li
                 className="list-group-item d-flex justify-content-between align-items-center px-0"
                 key={pIdx}
@@ -60,7 +86,7 @@ export default function MyPurchases() {
           </div>
 
           <div className="alert alert-success text-center mt-4 mb-0 fw-bold" role="alert">
-            ¡Gracias por su compra! 🎉
+            ¡Gracias por su compra!
           </div>
         </div>
       ))}
