@@ -1,0 +1,16 @@
+.menu-arrow {
+  transition: transform 0.3s ease;
+  font-size: 20px;
+}
+.accordion-button[aria-expanded='true'] .menu-arrow {
+  transform: rotate(180deg);
+}
+
+.navbar-collapse.navbar-content {
+  flex-grow: unset;
+  flex-basis: unset;
+  align-items: unset;
+}
+.mobile-cart-button .badge {
+  font-size: 0.6rem;
+}
